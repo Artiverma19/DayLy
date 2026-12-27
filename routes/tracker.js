@@ -70,8 +70,12 @@ router.post('/breakdown/:id', async (req, res) => {
         const { text } = await generateText(prompt);
 
         let textResponse = text.trim();
-        textResponse = textResponse.replace(/^```json/, '').replace(/^```/, '').replace(/```$/, '').trim();
-        const subtasks = JSON.parse(textResponse);
+        textResponse = textResponse.replace(/^```json\s*/i, '').replace(/^```\s*/, '').replace(/```$/, '').trim();
+        const jsonMatch = textResponse.match(/\[[\s\S]*\]/);
+        const subtasks = JSON.parse(jsonMatch ? jsonMatch[0] : textResponse);
+        if (!Array.isArray(subtasks)) {
+            throw new Error('Invalid subtasks format returned by AI');
+        }
 
         task.subtasks = subtasks;
         res.json({ success: true, subtasks });

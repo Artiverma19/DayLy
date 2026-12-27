@@ -27,23 +27,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const hashtagsCheckbox = document.getElementById('hashtags');
     const variationsCheckbox = document.getElementById('variations');
 
-    const apiBase = (() => {
-        if (window.location.protocol === 'file:') return 'http://localhost:3000';
-        if (window.location.port && window.location.port !== '3000') return 'http://localhost:3000';
-        return '';
-    })();
+    const apiBase = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
 
     let selectedPlatform = 'linkedin';
 
+    function highlightSelectedPlatform() {
+        platformBtns.forEach(b => {
+            b.style.transform = b.classList.contains(selectedPlatform) ? 'scale(1.1)' : 'scale(1)';
+        });
+    }
+    highlightSelectedPlatform();
+
     platformBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            platformBtns.forEach(b => b.style.transform = 'scale(1)');
-            btn.style.transform = 'scale(1.1)';
-            
             if (btn.classList.contains('linkedin')) selectedPlatform = 'linkedin';
             if (btn.classList.contains('twitter')) selectedPlatform = 'twitter';
             if (btn.classList.contains('instagram')) selectedPlatform = 'instagram';
             if (btn.classList.contains('email')) selectedPlatform = 'email';
+            highlightSelectedPlatform();
         });
     });
 
@@ -101,10 +102,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const addTaskBtn = document.getElementById('add-task-btn');
     const taskList = document.getElementById('task-list');
 
+    let tasks = [];
+    const notifiedTaskIds = new Set();
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     async function loadTasks() {
         try {
             const res = await fetch(`${apiBase}/api/tracker/list`);
-            const tasks = await res.json();
+            if (!res.ok) throw new Error('Failed to load tasks');
+            tasks = await res.json();
             
             taskList.innerHTML = '';
             if (tasks.length === 0) {
@@ -114,18 +128,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             tasks.forEach(task => {
                 const li = document.createElement('li');
-                li.className = `task-item status-${task.status}`;
+                li.className = `task-item status-${escapeHtml(task.status)}`;
 
                 let subtasksHtml = '';
                 if (task.subtasks && task.subtasks.length > 0) {
-                    subtasksHtml = `<div class="subtasks-container"><ul>${task.subtasks.map(st => `<li>${st}</li>`).join('')}</ul></div>`;
+                    subtasksHtml = `<div class="subtasks-container"><ul>${task.subtasks.map(st => `<li>${escapeHtml(st)}</li>`).join('')}</ul></div>`;
                 }
 
                 li.innerHTML = `
                     <div class="task-header-row">
-                        <span class="task-title" style="${task.status === 'completed' ? 'text-decoration: line-through; opacity: 0.6;' : ''}">${task.text}</span>
+                        <span class="task-title" style="${task.status === 'completed' ? 'text-decoration: line-through; opacity: 0.6;' : ''}">${escapeHtml(task.text)}</span>
                         <div class="task-actions">
-                            <select class="status-picker ${task.status}" onchange="updateStatus(${task.id}, this.value)">
+                            <select class="status-picker ${escapeHtml(task.status)}" onchange="updateStatus(${task.id}, this.value)">
                                 <option value="not-started" ${task.status === 'not-started' ? 'selected' : ''}>Not Started</option>
                                 <option value="in-progress" ${task.status === 'in-progress' ? 'selected' : ''}>In Progress</option>
                                 <option value="completed" ${task.status === 'completed' ? 'selected' : ''}>Completed</option>
@@ -134,11 +148,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </div>
                     <div class="task-sub-meta">
-                        <span><i class="fa-solid fa-calendar"></i> ${task.date || 'No Date'}</span>
-                        <span><i class="fa-solid fa-clock"></i> ${task.time || '--:--'}</span>
-                        <span>⚡ ${task.energy}</span>
+                        <span><i class="fa-solid fa-calendar"></i> ${escapeHtml(task.date) || 'No Date'}</span>
+                        <span><i class="fa-solid fa-clock"></i> ${escapeHtml(task.time) || '--:--'}</span>
+                        <span>⚡ ${escapeHtml(task.energy)}</span>
                     </div>
-                    <button class="ai-breakdown-btn" onclick="breakdownTask(${task.id})"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Breakdown</button>
+                    <button class="ai-breakdown-btn" onclick="breakdownTask(${task.id}, this)"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Breakdown</button>
                     ${subtasksHtml}
                 `;
                 taskList.appendChild(li);
@@ -194,11 +208,27 @@ document.addEventListener('DOMContentLoaded', () => {
         loadTasks();
     };
 
-    window.breakdownTask = async function(id) {
-        const btn = event.target;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Breaking down...';
-        await fetch(`${apiBase}/api/tracker/breakdown/${id}`, { method: 'POST' });
-        loadTasks();
+    window.breakdownTask = async function(id, btn) {
+        const button = btn ? btn.closest('button') : null;
+        if (button) {
+            button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Breaking down...';
+            button.disabled = true;
+        }
+        try {
+            const res = await fetch(`${apiBase}/api/tracker/breakdown/${id}`, { method: 'POST' });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || 'Failed to break down task');
+            }
+            await loadTasks();
+        } catch (error) {
+            console.error('Breakdown error:', error);
+            alert(`Could not break down task: ${error.message}`);
+            if (button) {
+                button.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> AI Breakdown';
+                button.disabled = false;
+            }
+        }
     };
 
     // Pomodoro Timer Logic
@@ -245,7 +275,7 @@ document.addEventListener('DOMContentLoaded', () => {
             isRunning = true;
             pomoStartBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
             pomoStartBtn.classList.add('active');
-            lofiAudio.play(); // Start the music
+            lofiAudio.play().catch(err => console.warn('Audio playback unavailable:', err)); // Start the music
             
             // Start subtracting 1 second every 1000 milliseconds
             pomoInterval = setInterval(() => {
@@ -377,28 +407,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Background Interval: Check tasks against system clock every 10 seconds
     setInterval(() => {
-        // Only run if notifications are permitted and tasks array exists
-        if (Notification.permission !== "granted") return;
-        if (typeof tasks === 'undefined' || !Array.isArray(tasks)) return;
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        if (!Array.isArray(tasks) || tasks.length === 0) return;
 
         const now = new Date();
-        const currentDateStr = now.toISOString().split('T')[0]; // Format: YYYY-MM-DD
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const currentDateStr = `${year}-${month}-${day}`; // Local YYYY-MM-DD
         const currentHours = String(now.getHours()).padStart(2, '0');
         const currentMinutes = String(now.getMinutes()).padStart(2, '0');
         const currentTimeStr = `${currentHours}:${currentMinutes}`; // Format: HH:MM
 
         tasks.forEach(task => {
-            // Check if task is scheduled for right now, isn't completed, and hasn't triggered yet
-            if (task.date === currentDateStr && task.time === currentTimeStr && task.status !== 'Completed' && !task.notified) {
-                
-                // Trigger the native OS desktop notification
+            if (
+                task.date === currentDateStr &&
+                task.time === currentTimeStr &&
+                task.status !== 'completed' &&
+                !notifiedTaskIds.has(task.id)
+            ) {
                 new Notification("Task Due Now! ⏰", {
                     body: `Your task "${task.text}" requires your attention.`,
                     icon: "https://cdn-icons-png.flaticon.com/512/3233/3233483.png"
                 });
 
-                // Mark as notified so it doesn't spam every 10 seconds during that minute
-                task.notified = true;
+                notifiedTaskIds.add(task.id);
             }
         });
     }, 10000); // 10,000 milliseconds = 10 seconds
