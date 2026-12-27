@@ -1,218 +1,232 @@
-# DayLy — Your AI Sidekick
+# DayLy — AI Content Studio & Productivity Hub
 
-An AI-powered content studio and student productivity hub in a single page. Generate platform-ready posts with live, word-by-word streaming, and plan your day with an AI-assisted task board, focus timer and reminders.
+DayLy is an AI-powered web application that brings content creation and everyday task planning together in one place. Generate platform-specific content with Google Gemini, organise tasks, break larger tasks into actionable subtasks, and use a Pomodoro timer with background lofi audio to support focused work.
 
-Built with **Node.js + Express**, **Google Gemini** and **Docker**. Developed entirely through vibe coding as the project work of the IBM x Bharat Cares *Vibe Coding: Building & Deploying an AI Web Application on AWS* internship.
+<p align="center">
+  <a href="https://dayly-wo1l.onrender.com/"><strong>Live Demo</strong></a>
+  ·
+  <a href="https://github.com/Artiverma19/DayLy"><strong>Source Code</strong></a>
+</p>
 
-| | |
-|---|---|
-| **Live app** | https://REPLACE-WITH-YOUR-SERVICE-NAME.onrender.com |
-| **Source code** | https://github.com/REPLACE-WITH-YOUR-USERNAME/REPLACE-WITH-YOUR-REPO |
-
-> The app runs on a free hosting tier that goes to sleep after about 15 minutes without traffic. The first visit after a pause can take around a minute to load.
-
----
-
-## Deployment History
-
-- **AWS Elastic Beanstalk (us-east-1)** — original deployment, built and submitted for the IBM internship project (Docker platform, Amazon Linux 2023). That environment was shut down when the AWS free trial ended, so its URL no longer works.
-- **Render** — current deployment, running the same Docker image with automatic HTTPS.
-
----
-
-## Render Deployment Details
-
-| Item | Value |
-|------|-------|
-| Platform | Render (Web Service, Docker runtime, Free instance) |
-| Live URL | https://REPLACE-WITH-YOUR-SERVICE-NAME.onrender.com |
-| Branch deployed | `master` |
-| Auto-deploy | On commit: every push to GitHub redeploys the app |
-| Region | Singapore |
-| Environment variables | `GEMINI_API_KEY` (set in the Render dashboard, never in the repo) |
-| Deployed on | DD/MM/2026 |
-
----
-
-## Screenshots
-
-Add your screenshots to a `screenshots/` folder and link them here:
-
-```
-![Content Studio](screenshots/content-studio.png)
-![Tracker](screenshots/tracker.png)
-```
+> **Note:** The live application is hosted on Render. On a free instance, the service may spin down after inactivity, so the first request after a period of inactivity can take longer to load.
 
 ---
 
 ## Features
 
-### Content Studio
-- Pick a platform: **LinkedIn**, **Twitter/X**, **Instagram** or **Email/Message**
-- Platform-aware prompts that adjust tone, length and format
-- Optional **hashtags** and **3 variations** mode
-- **Streaming output**: text appears progressively instead of after a long wait
-- Editable result with **copy** and share shortcuts (post to X, share to LinkedIn)
+### ✍️ AI Content Studio
+- Generate content for **LinkedIn, X (Twitter), Instagram, and email**.
+- Use platform-specific prompts to adapt the format and tone.
+- Choose whether to include relevant hashtags.
+- Generate multiple content options.
+- Copy the generated content for use on your preferred platform.
 
-### Tracker
-- Add tasks with due date, time and energy level (High / Medium / Low focus)
-- Status tracking for every task
-- **AI Breakdown**: turns a vague task into 3 concrete subtasks using Gemini
-- Daily briefing card with focus tips
-- **Pomodoro focus timer** with lofi background audio
-- **Browser notification** reminders for tasks due today or overdue
-- Daily streak badge
+### ✅ Productivity Tracker
+- Add tasks with a date, time, and energy level.
+- View and manage tasks with status tracking.
+- Update task status or delete tasks.
+- Use **AI Breakdown** to turn a task into three actionable subtasks.
+- View a daily briefing and track daily activity.
 
-### Responsive UI
-Colorful, playful single-page interface designed for both desktop and mobile.
+### ⏱️ Focus Tools
+- Pomodoro focus timer.
+- Lofi background audio.
+- Browser-based task reminders.
+
+### 📱 Responsive Interface
+- Single-page interface built for desktop and mobile screens.
+- Content Studio and Tracker sections in one application.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|------------|
-| Frontend | HTML5, CSS3, vanilla JavaScript (Fetch API + `TextDecoder` for streaming) |
-| Backend | Node.js, Express (ES modules), CORS, dotenv |
-| AI | Google Gemini via the official `@google/genai` SDK (`gemini-flash-latest`) |
-| Packaging | Docker (`node:20-alpine`) |
-| Hosting | Render (current); AWS Elastic Beanstalk (original) |
+| Layer | Technologies |
+|---|---|
+| Frontend | HTML5, CSS3, Vanilla JavaScript |
+| Backend | Node.js, Express.js |
+| AI Integration | Google Gemini API, `@google/genai` SDK |
+| Middleware & Configuration | CORS, dotenv |
+| Icons | Font Awesome |
+| Containerisation | Docker, Node.js 20 Alpine |
+| Deployment | Render |
+
+**Architecture note:** The current repository uses vanilla JavaScript for the frontend. It does not currently use React or MongoDB.
 
 ---
 
-## Architecture
+## How It Works
 
-```
-Browser (HTML/CSS/JS)
-        |
-        |  HTTPS requests + streamed response
-        v
-Render web service  ->  Docker container  ->  Node.js / Express
-                                                    |
-                                                    |  server-side API call (key never leaves the server)
-                                                    v
-                                             Google Gemini API
-```
+1. The browser loads the frontend served by the Express application.
+2. The frontend sends requests to the application's `/api` endpoints.
+3. The Express backend calls the Gemini API using a server-side API key.
+4. The backend returns the generated content or task breakdown to the frontend.
 
-The browser never talks to Gemini directly. All requests go through the Express backend, which holds the API key as an environment variable and streams the model's response back chunk by chunk (HTTP chunked streaming read with `fetch` and `TextDecoder`).
+The Gemini API key is kept on the server and should never be placed in frontend code or committed to GitHub.
 
 ---
 
 ## Project Structure
 
-```
+```text
 DayLy/
-├── server.js            # Express app, static file serving, route mounting
-├── routes/
-│   ├── content.js       # POST /api/content/generate  (streaming Gemini output)
-│   └── tracker.js       # Task endpoints + AI breakdown
-├── public/
-│   ├── index.html       # Single-page UI
-│   ├── style.css
-│   └── app.js           # Frontend logic, streaming reader, reminders
-├── data/                # Lightweight task storage
+├── server.js
+├── package.json
+├── package-lock.json
 ├── Dockerfile
 ├── .dockerignore
 ├── .gitignore
-└── package.json
+├── routes/
+│   ├── content.js
+│   └── tracker.js
+├── utils/
+│   └── gemini.js
+├── public/
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
+└── data/
+    └── tasks.json
 ```
 
 ---
 
 ## API Endpoints
 
+### Content
+
 | Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/content/generate` | Generate content for a platform; response is streamed as plain text |
-| GET | `/api/tracker/list` | List all tasks |
-| POST | `/api/tracker/add` | Add a task |
-| PATCH | `/api/tracker/status/:id` | Update a task's status |
-| DELETE | `/api/tracker/delete/:id` | Delete a task |
-| POST | `/api/tracker/breakdown/:id` | AI-generated subtasks for a task |
+|---|---|---|
+| POST | `/api/content/generate` | Generates content for the selected platform. Returns a JSON response containing the generated text. |
+
+### Tracker
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/tracker/list` | Returns the task list. |
+| POST | `/api/tracker/add` | Adds a task. |
+| PATCH | `/api/tracker/status/:id` | Updates a task's status. |
+| DELETE | `/api/tracker/delete/:id` | Deletes a task. |
+| POST | `/api/tracker/breakdown/:id` | Generates AI-powered subtasks for a task. |
 
 ---
 
 ## Run Locally
 
 ### Prerequisites
-- Node.js 20+
-- A Gemini API key from [Google AI Studio](https://aistudio.google.com)
+- [Node.js](https://nodejs.org/) 20 or later
+- npm
+- A Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
 
-### Setup
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/REPLACE-WITH-YOUR-USERNAME/REPLACE-WITH-YOUR-REPO.git
-cd REPLACE-WITH-YOUR-REPO
+git clone https://github.com/Artiverma19/DayLy.git
+cd DayLy
+```
+
+### 2. Install dependencies
+
+```bash
 npm install
 ```
 
-Create a `.env` file in the project root:
+### 3. Configure environment variables
+
+Create a `.env` file in the root directory:
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_API_KEY=your_gemini_api_key
+# Optional: choose a preferred Gemini model
+# GEMINI_MODEL=your_model_name
 ```
 
-Start the server:
+You can also use `GOOGLE_API_KEY` instead of `GEMINI_API_KEY`.
+
+### 4. Start the development server
 
 ```bash
-node server.js
+npm run dev
 ```
 
-Open http://localhost:3000.
+Or start the application normally:
+
+```bash
+npm start
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Environment Variables
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `GEMINI_API_KEY` | Yes | Your Google Gemini API key. The server will not start without it. |
-| `GEMINI_MODEL` | No | Overrides the model used by the AI Breakdown feature |
-| `PORT` | No | Defaults to `3000`. Hosting platforms such as Render set this automatically, so leave it unset there. |
+| Variable | Required | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | Yes* | Gemini API authentication key. |
+| `GOOGLE_API_KEY` | Yes* | Alternative environment variable for the Gemini API key. |
+| `GEMINI_MODEL` | No | Adds a preferred Gemini model before the built-in fallback model list. |
+| `PORT` | No | Server port. Defaults to `3000`; hosting platforms such as Render provide this automatically. |
+
+*Provide at least one of `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
 
 ---
 
-## Run with Docker
+## Docker
+
+Build the image:
 
 ```bash
 docker build -t dayly .
+```
+
+Run the container:
+
+```bash
 docker run -p 3000:3000 --env-file .env dayly
 ```
 
-The `.dockerignore` excludes `.env` and `node_modules`, so secrets are never baked into the image; they are supplied at runtime.
+The Docker configuration uses Node.js 20 Alpine. The `.dockerignore` file excludes local dependencies and the `.env` file from the build context.
 
 ---
 
-## Deploy to Render
+## Deployment
 
-1. Push this repository to GitHub (the project files must be at the repository root, with the `Dockerfile` next to `package.json`).
-2. In Render, choose **New > Web Service** and connect the repository.
-3. Select the **Docker** runtime (Render detects the Dockerfile) and the **Free** instance type.
-4. Add the environment variable `GEMINI_API_KEY`. Do not set `PORT`.
-5. Create the service. When the build finishes, the `onrender.com` URL is live over HTTPS.
+DayLy is deployed as a **Docker-based Web Service on Render**.
 
-### Alternative: AWS Elastic Beanstalk
+- **Live URL:** https://dayly-wo1l.onrender.com/
+- **Repository:** https://github.com/Artiverma19/DayLy
+- **Branch:** `master`
+- **Runtime:** Docker
+- **Environment variable:** Set `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) in the Render dashboard.
 
-Zip the project contents (without `node_modules` and `.env`), create an Elastic Beanstalk application on the **Docker** platform, upload the zip, and add `GEMINI_API_KEY` under Configuration > Software > Environment properties. Elastic Beanstalk serves plain HTTP by default; HTTPS needs CloudFront or a load balancer with a certificate.
-
----
-
-## Security
-
-- The Gemini API key lives only in server-side environment variables
-- `.env` is listed in `.gitignore` and `.dockerignore`, so it is never committed or copied into the image
-- The frontend only calls the app's own `/api/*` endpoints, never Gemini directly
-- Served over HTTPS on Render
+To deploy your own instance:
+1. Fork or connect this repository in Render.
+2. Create a new **Web Service** and select the Docker runtime.
+3. Add your Gemini API key in the service's Environment settings.
+4. Deploy the service. Render supplies the `PORT` environment variable automatically.
 
 ---
 
-## Limitations and Roadmap
+## Current Limitations
 
-- Tasks are stored on the server without an external database, so on free hosting they reset when the service restarts or redeploys
-- Planned: persistent database storage (for example MongoDB), user accounts with per-user task boards, and scheduled reminders beyond the browser session
+- **Task persistence:** Tasks are currently held in an in-memory array by the backend. They are not stored in a connected database, so they can reset when the server process restarts or the service is redeployed.
+- **No user accounts:** The current application does not include user authentication or separate task spaces for individual users.
+- **AI availability:** Content generation and task breakdown depend on a valid Gemini API key, available model capacity, and API availability.
+
+## Future Improvements
+
+- Add persistent database storage for tasks.
+- Introduce user authentication and individual task spaces.
+- Add automated tests and stronger request validation.
+- Improve error handling and API usage protection.
 
 ---
 
 ## Author
 
-**Arti** — B.Tech (Industrial Internet of Things), University School of Automation and Robotics, GGSIPU
+**Arti Verma**  
+B.Tech — Industrial Internet of Things  
+University School of Automation and Robotics, GGSIPU
 
-Built during the IBM x Bharat Cares Vibe Coding Masterclass internship project work.
+---
+
+If you find the project interesting, feel free to explore the repository and share feedback.
